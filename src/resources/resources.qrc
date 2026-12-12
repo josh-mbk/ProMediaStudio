@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="icons/promedia.png">promedia.png</file>
+  </qresource>
+</RCC>
