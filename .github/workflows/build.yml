@@ -1,0 +1,84 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          modules: 'qtmultimedia'
+          cache: true
+
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Dépendances Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libpulse-dev libasound2-dev libxcb-cursor0
+
+      - name: Environnement MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configurer
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compiler
+        run: cmake --build build --parallel
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Embarquer les DLL Qt (Windows)
+        if: runner.os == 'Windows'
+        run: windeployqt --release --no-translations build/bin/ProMediaStudio.exe build/bin/promedia_core.dll
+
+      - name: Créer l'installateur (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/app | Out-Null
+          Copy-Item build/bin/* dist/app -Recurse -Force
+          Remove-Item dist/app/test_core.exe -ErrorAction SilentlyContinue
+          $ver = '0.2.0'
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $ver = $env:GITHUB_REF_NAME.TrimStart('v') }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DMyAppVersion=$ver" installer/ProMediaStudio.iss
+          if ($LASTEXITCODE -ne 0) { throw "La création de l'installateur a échoué" }
+
+      - name: Version portable (dossier à décompresser)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProMediaStudio-portable-${{ runner.os }}
+          path: |
+            build/bin
+            !build/bin/test_core*
+
+      - name: Installateur Windows (Setup.exe)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProMediaStudio-Setup
+          path: dist/ProMediaStudio-Setup-*.exe
+
+      - name: Publier dans la Release (si tag v...)
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ProMediaStudio-Setup-*.exe
