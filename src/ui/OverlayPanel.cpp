@@ -164,7 +164,7 @@ void OverlayPanel::reload() {
 void OverlayPanel::syncRundown() {
     m_o->rundown.clear();
     for (int i = 0; i < m_list->count(); ++i)
-        m_o->rundown.append({m_list->item(i)->data(Qt::UserRole).toString(), m_list->item(i)->data(Qt::UserRole + 1).toString()});
+        m_o->rundown.append(promedia::Overlay::RundownItem{m_list->item(i)->data(Qt::UserRole).toString(), m_list->item(i)->data(Qt::UserRole + 1).toString()});
     m_o->rundownIndex = qMin(m_o->rundownIndex, int(m_list->count()) - 1);
 }
 

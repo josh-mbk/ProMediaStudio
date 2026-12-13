@@ -138,7 +138,7 @@ private slots:
     void overlayJsonRoundTrip() {
         Overlay o;
         o.ltTitle = "Titre"; o.tickerText = "Flash"; o.showLive = true; o.tickerSpeed = 200;
-        o.rundown.append({"Sujet 1", "Sous-titre"});
+        o.rundown.append(Overlay::RundownItem{QStringLiteral("Sujet 1"), QStringLiteral("Sous-titre")});
         o.ltVisible = true;
         Overlay r;
         r.fromJson(o.toJson());

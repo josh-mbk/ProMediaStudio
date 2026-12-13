@@ -165,7 +165,7 @@ void Overlay::fromJson(const QJsonObject& o) {
     accent = QColor(o["accent"].toString("#ff3c5a"));
     rundown.clear();
     for (const QJsonValue& v : o["rundown"].toArray())
-        rundown.append({v.toObject()["title"].toString(), v.toObject()["subtitle"].toString()});
+        rundown.append(RundownItem{v.toObject()["title"].toString(), v.toObject()["subtitle"].toString()});
     rundownIndex = o["rundownIndex"].toInt(-1);
     m_lt = 0;
 }
