@@ -39,8 +39,9 @@ bool Project::fromJson(const QJsonObject& o, AudioMixer* mixer) {
     if (o["format"].toString() != "promedia-studio")
         return false;
     QList<std::shared_ptr<Scene>> loaded;
+    QHash<QString, std::shared_ptr<Source>> pool;   // sources partagées entre scènes
     for (const QJsonValue& v : o["scenes"].toArray())
-        loaded.append(Scene::fromJson(v.toObject()));
+        loaded.append(Scene::fromJson(v.toObject(), &pool));
     if (loaded.isEmpty())
         return false;
     scenes = loaded;

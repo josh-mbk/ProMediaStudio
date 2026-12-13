@@ -10,6 +10,10 @@
 #include "ui/PropertiesDialog.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
+#include <QAction>
+#include <QFile>
+#include <QKeySequence>
+#include <QListWidgetItem>
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
@@ -675,6 +679,9 @@ void MainWindow::openMulticam() {
 void MainWindow::applyMulticam(const QList<MulticamSlot>& camSlots, bool audioFollows, bool multiview) {
     if (m_sw.running())
         m_sw.clamp(int(m_project.scenes.size()));
+    // Mémorise les scènes actuellement à l'antenne / en aperçu : les indices vont changer.
+    const std::shared_ptr<Scene> oldProgram = m_project.scenes.value(m_sw.program);
+    const std::shared_ptr<Scene> oldPreview = m_project.scenes.value(m_sw.preview);
     m_preview->setScene(nullptr);
     for (int i = int(m_project.scenes.size()) - 1; i >= 0; --i)     // retire les anciennes scènes générées
         if (m_project.scenes[i]->generated)
@@ -732,9 +739,21 @@ void MainWindow::applyMulticam(const QList<MulticamSlot>& camSlots, bool audioFo
 
     m_project.multicam = out;
     m_project.audioFollowsVideo = audioFollows;
+    auto keptIndex = [this](const std::shared_ptr<Scene>& s) {   // -1 si la scène a été supprimée (générée)
+        return (s && !s->generated) ? int(m_project.scenes.indexOf(s)) : -1;
+    };
+    const int keepProgram = keptIndex(oldProgram), keepPreview = keptIndex(oldPreview);
     if (!out.isEmpty()) {
-        m_sw.program = out[0].sceneIndex;
-        m_sw.preview = out.size() > 1 ? out[1].sceneIndex : out[0].sceneIndex;
+        if (keepProgram >= 0) {                    // une scène « normale » est à l'antenne : on n'y touche pas
+            m_sw.program = keepProgram;
+            m_sw.preview = out[0].sceneIndex;
+        } else {
+            m_sw.program = out[0].sceneIndex;
+            m_sw.preview = out.size() > 1 ? out[1].sceneIndex : out[0].sceneIndex;
+        }
+    } else {
+        m_sw.program = keepProgram >= 0 ? keepProgram : 0;
+        m_sw.preview = keepPreview >= 0 ? keepPreview : m_sw.program;
     }
     normalizeSwitcher();
     refreshScenes();

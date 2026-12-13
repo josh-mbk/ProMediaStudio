@@ -1,4 +1,5 @@
 #include "core/Registry.h"
+#include "core/Version.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 #include <QApplication>

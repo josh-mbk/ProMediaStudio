@@ -1,5 +1,7 @@
 #include "ui/MulticamPanel.h"
 #include "audio/AudioChannel.h"
+#include <QFrame>
+#include <QLayoutItem>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>

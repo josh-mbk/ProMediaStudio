@@ -8,7 +8,7 @@ target_include_directories(promedia_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(promedia_core PUBLIC Qt6::Core Qt6::Gui Qt6::Multimedia Qt6::Network)
 target_compile_definitions(promedia_core PRIVATE PROMEDIA_CORE_LIBRARY)
 if(MSVC)
-  target_compile_options(promedia_core PUBLIC /utf-8)   # accents corrects dans l'interface
+  target_compile_options(promedia_core PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)   # accents corrects dans l'interface
 endif()
 set_target_properties(promedia_core PROPERTIES INSTALL_RPATH "$ORIGIN")
 
@@ -20,7 +20,6 @@ if(WIN32)
 endif()
 add_executable(promedia_studio main.cpp ${APP_SOURCES} ${APP_RESOURCES})
 target_link_libraries(promedia_studio PRIVATE promedia_core Qt6::Widgets)
-target_compile_definitions(promedia_studio PRIVATE PROMEDIA_VERSION="0.2.0")
 set_target_properties(promedia_studio PROPERTIES
   OUTPUT_NAME "ProMediaStudio" AUTORCC ON WIN32_EXECUTABLE ON MACOSX_BUNDLE ON
   INSTALL_RPATH "$ORIGIN/../lib")

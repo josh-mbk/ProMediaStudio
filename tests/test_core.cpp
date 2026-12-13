@@ -1,5 +1,7 @@
 #include "audio/AudioChannel.h"
+#include "core/Overlay.h"
 #include "core/Project.h"
+#include "core/Switcher.h"
 #include "core/Registry.h"
 #include "filters/BuiltinFilters.h"
 #include "output/FfmpegOutput.h"
@@ -98,6 +100,77 @@ private slots:
         QCOMPARE(loaded->image().size(), QSize(320, 200));
     }
 
+    void switcherCutSwapsProgramAndPreview() {
+        Switcher s;
+        s.program = 0; s.preview = 1; s.type = Switcher::Type::Cut;
+        QVERIFY(s.take());
+        QCOMPARE(s.program, 1);
+        QCOMPARE(s.preview, 0);
+        QVERIFY(!s.running());
+        QVERIFY(!s.cut() || s.program == 0);   // aperçu != programme : une coupure est possible
+    }
+
+    void switcherFadeRuns() {
+        Switcher s;
+        s.program = 0; s.preview = 2; s.type = Switcher::Type::Fade; s.durationMs = 60000;
+        QVERIFY(s.take());
+        QVERIFY(s.running());
+        const auto st = s.update();
+        QVERIFY(st.running);
+        QCOMPARE(st.from, 0);
+        QCOMPARE(st.to, 2);
+        QVERIFY(!s.take());                    // pas de transition pendant une transition
+        s.clamp(1);                            // scènes supprimées : indices ramenés dans la plage
+        QCOMPARE(s.program, 0);
+        QCOMPARE(s.preview, 0);
+    }
+
+    void blendKeepsSize() {
+        QImage a(16, 9, QImage::Format_RGBA8888_Premultiplied), b(16, 9, QImage::Format_RGBA8888_Premultiplied);
+        a.fill(Qt::red);
+        b.fill(Qt::blue);
+        for (auto type : Switcher::allTypes()) {
+            const QImage out = Switcher::blend(type, a, b, 0.5f);
+            QCOMPARE(out.size(), QSize(16, 9));
+        }
+    }
+
+    void overlayJsonRoundTrip() {
+        Overlay o;
+        o.ltTitle = "Titre"; o.tickerText = "Flash"; o.showLive = true; o.tickerSpeed = 200;
+        o.rundown.append({"Sujet 1", "Sous-titre"});
+        o.ltVisible = true;
+        Overlay r;
+        r.fromJson(o.toJson());
+        QCOMPARE(r.ltTitle, QString("Titre"));
+        QCOMPARE(r.tickerSpeed, 200);
+        QVERIFY(r.showLive);
+        QCOMPARE(r.rundown.size(), 1);
+        QVERIFY(!r.ltVisible);                 // l'antenne redémarre toujours sans bandeau affiché
+    }
+
+    void sharedSourceStaysSharedAfterReload() {
+        Project p;
+        auto src = Registry::instance().createSource("color", {}, "Partagée");
+        p.currentScene()->add(std::make_shared<SceneItem>(src));
+        auto b = std::make_shared<Scene>("B");
+        b->add(std::make_shared<SceneItem>(src));
+        p.scenes.append(b);
+
+        Project q;
+        QVERIFY(q.fromJson(p.toJson(nullptr), nullptr));
+        QCOMPARE(q.scenes.size(), 2);
+        // une seule instance (une caméra ne doit pas être ouverte deux fois)
+        QCOMPARE(q.scenes[0]->items[0]->source().get(), q.scenes[1]->items[0]->source().get());
+    }
+
+    void streamKeyIsRedacted() {
+        const QString target = "rtmp://live.example.com/app/SECRETKEY123";
+        const QString msg = FfmpegOutput::redactTarget("Failed to open " + target + ": Connection refused", target);
+        QVERIFY(!msg.contains("SECRETKEY123"));
+        QVERIFY(msg.contains("live.example.com"));
+    }
+
     void ffmpegArguments() {
         FfmpegOutput::Config c;
         c.target = "out.mkv";
@@ -107,6 +180,7 @@ private slots:
         QVERIFY(a.contains("1280x720"));
         QVERIFY(a.contains("libx264"));
         QCOMPARE(a.last(), QString("out.mkv"));
+        QVERIFY(!a.contains("-thread_queue_size"));   // refusé par ffmpeg 8+ avant une entrée
     }
 };
 

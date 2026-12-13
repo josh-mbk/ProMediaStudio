@@ -2,6 +2,7 @@
 #include "core/Export.h"
 #include "core/Filter.h"
 #include "core/Source.h"
+#include <QHash>
 #include <QJsonObject>
 #include <QTransform>
 #include <memory>
@@ -33,7 +34,9 @@ public:
     QTransform toCanvas() const;
 
     QJsonObject toJson() const;
-    static std::shared_ptr<SceneItem> fromJson(const QJsonObject& json);
+    /// `pool` permet à plusieurs scènes de partager la même source (une caméra ne doit être ouverte qu'une fois).
+    static std::shared_ptr<SceneItem> fromJson(const QJsonObject& json,
+                                               QHash<QString, std::shared_ptr<Source>>* pool = nullptr);
 
     bool visible = true, locked = false, sized = false;
     bool autoFit = false;   ///< reste ajusté au canevas (désactivé dès que l'utilisateur déplace l'élément)

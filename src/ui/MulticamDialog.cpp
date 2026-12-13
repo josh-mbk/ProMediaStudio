@@ -1,4 +1,6 @@
 #include "ui/MulticamDialog.h"
+#include <QAudioDevice>
+#include <QCameraDevice>
 #include <QCamera>
 #include <QCheckBox>
 #include <QComboBox>

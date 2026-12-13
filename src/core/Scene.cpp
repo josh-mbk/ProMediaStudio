@@ -41,11 +41,11 @@ QJsonObject Scene::toJson() const {
     return {{"name", name}, {"generated", generated}, {"items", arr}};
 }
 
-std::shared_ptr<Scene> Scene::fromJson(const QJsonObject& json) {
+std::shared_ptr<Scene> Scene::fromJson(const QJsonObject& json, QHash<QString, std::shared_ptr<Source>>* pool) {
     auto scene = std::make_shared<Scene>(json["name"].toString());
     scene->generated = json["generated"].toBool(false);
     for (const QJsonValue& v : json["items"].toArray())
-        if (auto item = SceneItem::fromJson(v.toObject()))
+        if (auto item = SceneItem::fromJson(v.toObject(), pool))
             scene->add(item);
     return scene;
 }

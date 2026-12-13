@@ -47,6 +47,8 @@ public:
 
     static QStringList buildArguments(const Config& config, quint16 audioPort);
     static QString findFfmpeg(const QString& hint);
+    /// Masque l'URL de destination (clé de stream, identifiants SRT) dans un texte destiné à l'affichage.
+    static QString redactTarget(const QString& text, const QString& target);
 
 public slots:
     void pushVideoFrame(const QImage& rgbaFrame);

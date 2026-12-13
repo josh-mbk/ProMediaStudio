@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QUrl>
 
 namespace promedia {
 
@@ -25,7 +26,7 @@ FfmpegOutput::FfmpegOutput(QObject* parent) : QObject(parent) {
         for (const QByteArray& line : m_proc.readAllStandardError().split('\n')) {
             const QString s = QString::fromLocal8Bit(line).trimmed();
             if (s.isEmpty()) continue;
-            m_logTail.append(s);
+            m_logTail.append(redactTarget(s, m_cfg.target));
             while (m_logTail.size() > 12) m_logTail.removeFirst();
         }
     });
@@ -36,11 +37,24 @@ FfmpegOutput::~FfmpegOutput() { stopBlocking(5000); }
 QString FfmpegOutput::findFfmpeg(const QString& hint) {
     if (!hint.isEmpty() && QFileInfo::exists(hint))
         return hint;
-    const QString inPath = QStandardPaths::findExecutable("ffmpeg");
-    if (!inPath.isEmpty())
-        return inPath;
+    // 1) le dossier du logiciel d'abord (installation contrôlée), 2) puis le PATH
     const QString local = QStandardPaths::findExecutable("ffmpeg", {QCoreApplication::applicationDirPath()});
-    return local; // vide si introuvable
+    if (!local.isEmpty())
+        return local;
+    return QStandardPaths::findExecutable("ffmpeg"); // vide si introuvable
+}
+
+QString FfmpegOutput::redactTarget(const QString& text, const QString& target) {
+    QString out = text;
+    if (target.contains("://")) {
+        const QUrl url(target);
+        const QString safe = QString("%1://%2/***").arg(url.scheme(), url.host());
+        out.replace(target, safe);
+        const QString lastSegment = target.section('/', -1);
+        if (lastSegment.size() >= 4)
+            out.replace(lastSegment, "***");   // la clé de stream est le dernier segment d'une URL RTMP
+    }
+    return out;
 }
 
 QStringList FfmpegOutput::buildArguments(const Config& c, quint16 audioPort) {

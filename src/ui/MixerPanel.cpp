@@ -1,4 +1,6 @@
 #include "ui/MixerPanel.h"
+#include <QLayoutItem>
+#include <QLinearGradient>
 #include "ui/AudioSettingsDialog.h"
 #include <QSignalBlocker>
 #include <QCheckBox>

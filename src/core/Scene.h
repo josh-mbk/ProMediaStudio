@@ -18,7 +18,8 @@ public:
     void moveDown(const QString& id); ///< vers l'arrière-plan
 
     QJsonObject toJson() const;
-    static std::shared_ptr<Scene> fromJson(const QJsonObject& json);
+    static std::shared_ptr<Scene> fromJson(const QJsonObject& json,
+                                           QHash<QString, std::shared_ptr<Source>>* pool = nullptr);
 
     QString name;
     bool generated = false;   ///< créée automatiquement par la configuration multicam

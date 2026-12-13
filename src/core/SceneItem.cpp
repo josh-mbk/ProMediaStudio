@@ -124,14 +124,22 @@ QJsonObject SceneItem::toJson() const {
     return o;
 }
 
-std::shared_ptr<SceneItem> SceneItem::fromJson(const QJsonObject& o) {
+std::shared_ptr<SceneItem> SceneItem::fromJson(const QJsonObject& o, QHash<QString, std::shared_ptr<Source>>* pool) {
     const QJsonObject s = o["source"].toObject();
-    auto source = Registry::instance().createSource(s["type"].toString(),
-                                                    s["props"].toObject().toVariantMap(),
-                                                    s["name"].toString());
-    if (!source)
-        return nullptr; // type inconnu (plugin manquant) : l'élément est ignoré
-    source->setId(s["id"].toString(source->id()));
+    const QString sourceId = s["id"].toString();
+    std::shared_ptr<Source> source;
+    if (pool && !sourceId.isEmpty() && pool->contains(sourceId)) {
+        source = pool->value(sourceId);          // source déjà créée par une autre scène : on la réutilise
+    } else {
+        source = Registry::instance().createSource(s["type"].toString(), s["props"].toObject().toVariantMap(),
+                                                   s["name"].toString());
+        if (!source)
+            return nullptr; // type inconnu (plugin manquant) : l'élément est ignoré
+        if (!sourceId.isEmpty())
+            source->setId(sourceId);
+        if (pool)
+            pool->insert(source->id(), source);
+    }
     auto item = std::make_shared<SceneItem>(source);
     item->m_id = o["id"].toString(item->m_id);
     item->visible = o["visible"].toBool(true);
