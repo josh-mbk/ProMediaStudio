@@ -46,7 +46,30 @@ jobs:
 
       - name: Embarquer les DLL Qt (Windows)
         if: runner.os == 'Windows'
-        run: windeployqt --release --no-translations build/bin/ProMediaStudio.exe build/bin/promedia_core.dll
+        run: windeployqt --release --no-translations --compiler-runtime build/bin/ProMediaStudio.exe build/bin/promedia_core.dll
+
+      - name: Vérifier le dossier à distribuer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $needed = 'ProMediaStudio.exe','promedia_core.dll','Qt6Core.dll','Qt6Gui.dll','Qt6Widgets.dll','Qt6Multimedia.dll','Qt6Network.dll'
+          $missing = $needed | Where-Object { -not (Test-Path (Join-Path 'build/bin' $_)) }
+          if ($missing) { throw "Fichiers manquants dans build/bin : $($missing -join ', ')" }
+          foreach ($crt in 'vcruntime140.dll','msvcp140.dll') {
+            if (-not (Test-Path (Join-Path 'build/bin' $crt))) { Write-Warning "Runtime Visual C++ absent : $crt" }
+          }
+          Get-ChildItem build/bin | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Démarrage à vide (Linux)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          code=0
+          timeout 8 ./build/bin/ProMediaStudio || code=$?
+          echo "code de sortie : $code (124 = le programme tournait encore au bout de 8 s : bon signe)"
+          test "$code" = "124"
 
       - name: Créer l'installateur (Windows)
         if: runner.os == 'Windows'
